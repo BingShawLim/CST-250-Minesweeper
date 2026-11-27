@@ -29,6 +29,14 @@ namespace MinesweeperGUIApp
         private void InitializeComponent()
         {
             components = new System.ComponentModel.Container();
+            mnsGame = new MenuStrip();
+            tsmGame = new ToolStripMenuItem();
+            tsmSaveGame = new ToolStripMenuItem();
+            tsmClose = new ToolStripMenuItem();
+            tsmTheme = new ToolStripMenuItem();
+            tsmThemeClassic = new ToolStripMenuItem();
+            tsmThemeDark = new ToolStripMenuItem();
+            tsmThemeWinterHoliday = new ToolStripMenuItem();
             lblTime = new Label();
             lblBombs = new Label();
             lblRewards = new Label();
@@ -37,13 +45,73 @@ namespace MinesweeperGUIApp
             btnUseHint = new Button();
             btnNewGame = new Button();
             tmrGame = new System.Windows.Forms.Timer(components);
+            mnsGame.SuspendLayout();
             SuspendLayout();
+            //
+            // mnsGame
+            //
+            mnsGame.ImageScalingSize = new Size(20, 20);
+            mnsGame.Items.AddRange(new ToolStripItem[] { tsmGame, tsmTheme });
+            mnsGame.Location = new Point(0, 0);
+            mnsGame.Name = "mnsGame";
+            mnsGame.Size = new Size(640, 28);
+            mnsGame.TabIndex = 7;
+            //
+            // tsmGame
+            //
+            tsmGame.DropDownItems.AddRange(new ToolStripItem[] { tsmSaveGame, tsmClose });
+            tsmGame.Name = "tsmGame";
+            tsmGame.Size = new Size(62, 24);
+            tsmGame.Text = "Game";
+            //
+            // tsmSaveGame
+            //
+            tsmSaveGame.Name = "tsmSaveGame";
+            tsmSaveGame.ShortcutKeys = Keys.Control | Keys.S;
+            tsmSaveGame.Size = new Size(224, 26);
+            tsmSaveGame.Text = "Save Game...";
+            tsmSaveGame.Click += TsmSaveGameClickEH;
+            //
+            // tsmClose
+            //
+            tsmClose.Name = "tsmClose";
+            tsmClose.Size = new Size(224, 26);
+            tsmClose.Text = "Close / New Game";
+            tsmClose.Click += BtnNewGameClickEH;
+            //
+            // tsmTheme
+            //
+            tsmTheme.DropDownItems.AddRange(new ToolStripItem[] { tsmThemeClassic, tsmThemeDark, tsmThemeWinterHoliday });
+            tsmTheme.Name = "tsmTheme";
+            tsmTheme.Size = new Size(68, 24);
+            tsmTheme.Text = "Theme";
+            //
+            // tsmThemeClassic
+            //
+            tsmThemeClassic.Name = "tsmThemeClassic";
+            tsmThemeClassic.Size = new Size(224, 26);
+            tsmThemeClassic.Text = "Classic";
+            tsmThemeClassic.Click += TsmThemeClickEH;
+            //
+            // tsmThemeDark
+            //
+            tsmThemeDark.Name = "tsmThemeDark";
+            tsmThemeDark.Size = new Size(224, 26);
+            tsmThemeDark.Text = "Dark";
+            tsmThemeDark.Click += TsmThemeClickEH;
+            //
+            // tsmThemeWinterHoliday
+            //
+            tsmThemeWinterHoliday.Name = "tsmThemeWinterHoliday";
+            tsmThemeWinterHoliday.Size = new Size(224, 26);
+            tsmThemeWinterHoliday.Text = "Winter Holiday";
+            tsmThemeWinterHoliday.Click += TsmThemeClickEH;
             //
             // lblTime
             //
             lblTime.AutoSize = true;
             lblTime.Font = new Font("Segoe UI", 11F, FontStyle.Bold);
-            lblTime.Location = new Point(20, 15);
+            lblTime.Location = new Point(20, 43);
             lblTime.Name = "lblTime";
             lblTime.Size = new Size(92, 20);
             lblTime.TabIndex = 0;
@@ -53,7 +121,7 @@ namespace MinesweeperGUIApp
             //
             lblBombs.AutoSize = true;
             lblBombs.Font = new Font("Segoe UI", 11F, FontStyle.Bold);
-            lblBombs.Location = new Point(190, 15);
+            lblBombs.Location = new Point(190, 43);
             lblBombs.Name = "lblBombs";
             lblBombs.Size = new Size(152, 20);
             lblBombs.TabIndex = 1;
@@ -63,7 +131,7 @@ namespace MinesweeperGUIApp
             //
             lblRewards.AutoSize = true;
             lblRewards.Font = new Font("Segoe UI", 11F, FontStyle.Bold);
-            lblRewards.Location = new Point(440, 15);
+            lblRewards.Location = new Point(440, 43);
             lblRewards.Name = "lblRewards";
             lblRewards.Size = new Size(63, 20);
             lblRewards.TabIndex = 2;
@@ -72,7 +140,7 @@ namespace MinesweeperGUIApp
             // lblMessage
             //
             lblMessage.Font = new Font("Segoe UI", 10F);
-            lblMessage.Location = new Point(20, 45);
+            lblMessage.Location = new Point(20, 73);
             lblMessage.Name = "lblMessage";
             lblMessage.Size = new Size(600, 25);
             lblMessage.TabIndex = 3;
@@ -81,7 +149,7 @@ namespace MinesweeperGUIApp
             //
             // pnlBoard
             //
-            pnlBoard.Location = new Point(20, 78);
+            pnlBoard.Location = new Point(20, 106);
             pnlBoard.Name = "pnlBoard";
             pnlBoard.Size = new Size(600, 600);
             pnlBoard.TabIndex = 4;
@@ -89,7 +157,7 @@ namespace MinesweeperGUIApp
             // btnUseHint
             //
             btnUseHint.Enabled = false;
-            btnUseHint.Location = new Point(20, 692);
+            btnUseHint.Location = new Point(20, 720);
             btnUseHint.Name = "btnUseHint";
             btnUseHint.Size = new Size(180, 40);
             btnUseHint.TabIndex = 5;
@@ -99,7 +167,7 @@ namespace MinesweeperGUIApp
             //
             // btnNewGame
             //
-            btnNewGame.Location = new Point(440, 692);
+            btnNewGame.Location = new Point(440, 720);
             btnNewGame.Name = "btnNewGame";
             btnNewGame.Size = new Size(180, 40);
             btnNewGame.TabIndex = 6;
@@ -116,7 +184,7 @@ namespace MinesweeperGUIApp
             //
             AutoScaleDimensions = new SizeF(7F, 17F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(640, 748);
+            ClientSize = new Size(640, 776);
             Controls.Add(btnNewGame);
             Controls.Add(btnUseHint);
             Controls.Add(pnlBoard);
@@ -124,18 +192,30 @@ namespace MinesweeperGUIApp
             Controls.Add(lblRewards);
             Controls.Add(lblBombs);
             Controls.Add(lblTime);
+            Controls.Add(mnsGame);
             Font = new Font("Segoe UI", 10F);
+            MainMenuStrip = mnsGame;
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             Name = "FrmGame";
             StartPosition = FormStartPosition.CenterScreen;
             Text = "Minesweeper";
+            mnsGame.ResumeLayout(false);
+            mnsGame.PerformLayout();
             ResumeLayout(false);
             PerformLayout();
         }
 
         #endregion
 
+        private MenuStrip mnsGame;
+        private ToolStripMenuItem tsmGame;
+        private ToolStripMenuItem tsmSaveGame;
+        private ToolStripMenuItem tsmClose;
+        private ToolStripMenuItem tsmTheme;
+        private ToolStripMenuItem tsmThemeClassic;
+        private ToolStripMenuItem tsmThemeDark;
+        private ToolStripMenuItem tsmThemeWinterHoliday;
         private Label lblTime;
         private Label lblBombs;
         private Label lblRewards;

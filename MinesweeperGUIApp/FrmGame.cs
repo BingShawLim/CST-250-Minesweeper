@@ -1,14 +1,15 @@
 /*
  * Bing Shaw Lim
  * CST-250
- * 11/07/2026 (updated 11/18/2026 for Milestone 5)
- * Minesweeper GUI - Milestones 4 and 5
+ * 11/07/2026 (updated 11/18/2026 for Milestone 5 and 11/27/2026 for Milestone 6)
+ * Minesweeper GUI - Milestones 4, 5, and 6
  * Resources: CST-250 Project Milestone Guide (Grand Canyon University, 2025);
  *            CST-250 Activity 2 Guide (button grid technique from the Chessboard app)
  */
 
 using MinesweeperClassLibrary.Models;
 using MinesweeperClassLibrary.Services.BusinessLogicLayer;
+using MinesweeperClassLibrary.Services.BusinessLogicLayer.Themes;
 
 namespace MinesweeperGUIApp
 {
@@ -17,6 +18,8 @@ namespace MinesweeperGUIApp
     /// draws the board and passes moves to IBoardService; every game rule stays in the BLL.
     /// Left click visits a cell (a cell with no bomb neighbors opens its whole empty area
     /// through the Milestone 3 recursive FloodFill), right click places or removes a flag.
+    /// Milestone 6: Game > Save Game writes the game to a JSON file, and the Theme menu
+    /// repaints the form and every cell with the chosen theme.
     /// </summary>
     public partial class FrmGame : Form
     {
@@ -28,6 +31,16 @@ namespace MinesweeperGUIApp
         private bool _isGameOver;
         // Milestone 5: shared high score list from FrmStart
         private readonly IGameStatService _statService;
+        // Milestone 6: Save and Resume, and the current theme
+        private readonly IGameSaveService _gameSaveService;
+        private ThemeBase _theme;
+        // File types offered by the save dialog
+        private const string SaveFileFilter = "Minesweeper saved game (*.json)|*.json";
+
+        // Milestone 6: the asset images, loaded once so the faces can be rebuilt for any theme
+        private Image? _tileImage;
+        private Image? _flagImage;
+        private Image? _bombImage;
 
         // Button faces built from the game assets (null if an asset file is missing)
         private Image? _tileFace;
@@ -36,34 +49,69 @@ namespace MinesweeperGUIApp
         private Image? _bombHitFace;
 
         /// <summary>
-        /// Parameterized constructor for FrmGame
+        /// Constructor for a new game
         /// </summary>
         /// <param name="size">Length and width of the board (from FrmStart)</param>
         /// <param name="difficulty">1 = easy, 2 = medium, 3 = hard (from FrmStart)</param>
         /// <param name="statService">High score list shared by every game (Milestone 5)</param>
-        public FrmGame(int size, int difficulty, IGameStatService statService)
+        /// <param name="theme">Theme chosen on the start form (Milestone 6)</param>
+        public FrmGame(int size, int difficulty, IGameStatService statService, ThemeBase theme)
+            : this(CreateBoard(size, difficulty), 0, statService, theme,
+                "Left click to visit a cell. Right click to place or remove a flag.")
+        {
+        }
+
+        /// <summary>
+        /// Milestone 6: constructor for a resumed game. The board was rebuilt from a save file
+        /// by GameSaveService, so its clock continues from the saved time.
+        /// </summary>
+        /// <param name="board">The restored board</param>
+        /// <param name="rewardsUsed">Hints already used before the game was saved</param>
+        /// <param name="statService">High score list shared by every game</param>
+        /// <param name="theme">Theme the game was saved with</param>
+        public FrmGame(BoardModel board, int rewardsUsed, IGameStatService statService, ThemeBase theme)
+            : this(board, rewardsUsed, statService, theme, "Game resumed. Pick up where you left off.")
+        {
+        }
+
+        /// <summary>
+        /// Shared constructor: sets up the services, the grid of buttons, the theme, and the clock
+        /// </summary>
+        /// <param name="board">A new or restored board</param>
+        /// <param name="rewardsUsed">Hints already used</param>
+        /// <param name="statService">High score list shared by every game</param>
+        /// <param name="theme">The theme to paint the game with</param>
+        /// <param name="startMessage">First message shown to the player</param>
+        private FrmGame(BoardModel board, int rewardsUsed, IGameStatService statService, ThemeBase theme, string startMessage)
         {
             InitializeComponent();
             _statService = statService;
 
-            // The form depends on the IBoardService abstraction, not the concrete class
+            // The form depends on the service abstractions, not the concrete classes
             _boardService = new BoardService();
-            _board = CreateBoard(size, difficulty);
-            _buttons = new Button[size, size];
-            _rewardsUsed = 0;
+            _gameSaveService = new GameSaveService();
+            _board = board;
+            _buttons = new Button[board.Size, board.Size];
+            _rewardsUsed = rewardsUsed;
             _isGameOver = false;
+            _theme = theme;
 
-            // Build the grid of buttons and the button faces, then draw the board
+            // Build the grid of buttons, load the assets, then paint everything in the theme
             SetUpButtons();
             LoadAssets();
-            UpdateButtonFaces(false);
+            ApplyTheme(theme);
             UpdateStatusLabels();
-            lblMessage.Text = "Left click to visit a cell. Right click to place or remove a flag.";
+            ShowElapsedTime();
+            lblMessage.Text = startMessage;
 
-            // Start the clock
-            _board.StartTime = DateTime.Now;
+            // Start the clock (StartTime was set when the board was created or restored)
             tmrGame.Start();
         }
+
+        /// <summary>
+        /// Milestone 6: the theme in use, so the start form can keep it for the next game
+        /// </summary>
+        public ThemeBase CurrentTheme => _theme;
 
         /// <summary>
         /// Create a board and let the business logic layer place the bombs and reward
@@ -72,16 +120,19 @@ namespace MinesweeperGUIApp
         /// <param name="size">Length and width of the board</param>
         /// <param name="difficulty">1 = easy, 2 = medium, 3 = hard</param>
         /// <returns>A board that is ready to play</returns>
-        private BoardModel CreateBoard(int size, int difficulty)
+        private static BoardModel CreateBoard(int size, int difficulty)
         {
             // Declare and initialize
+            IBoardService boardService = new BoardService();
             BoardModel board = new BoardModel(size);
             board.Difficulty = difficulty;
 
             // The BLL does all the setup work
-            _boardService.SetupBombs(board);
-            _boardService.SetupRewards(board, 1);
-            _boardService.CountBombsNearby(board);
+            boardService.SetupBombs(board);
+            boardService.SetupRewards(board, 1);
+            boardService.CountBombsNearby(board);
+            // Start the clock now that the board is ready
+            board.StartTime = DateTime.Now;
             return board;
         } // End of CreateBoard method
 
@@ -135,35 +186,107 @@ namespace MinesweeperGUIApp
         } // End of SetUpButtons method
 
         /// <summary>
-        /// Load the game assets and build one face image for each kind of cell
+        /// Load the game assets once. Milestone 6: the faces are built from them in
+        /// BuildFaces, because every theme needs its own faces.
         /// </summary>
         private void LoadAssets()
         {
             // Declare and initialize
             string folder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assets");
-            int faceSize = _buttons[0, 0].Width;
 
             try
             {
-                using (Image tile = Image.FromFile(Path.Combine(folder, "tile.png")))
-                using (Image flag = Image.FromFile(Path.Combine(folder, "flag.png")))
-                using (Image bomb = Image.FromFile(Path.Combine(folder, "bomb.png")))
-                {
-                    _tileFace = BuildFace(faceSize, tile, null, Color.Gray);
-                    _flagFace = BuildFace(faceSize, tile, flag, Color.Gray);
-                    _bombFace = BuildFace(faceSize, null, bomb, Color.Gainsboro);
-                    _bombHitFace = BuildFace(faceSize, null, bomb, Color.IndianRed);
-                }
+                _tileImage = LoadImage(Path.Combine(folder, "tile.png"));
+                _flagImage = LoadImage(Path.Combine(folder, "flag.png"));
+                _bombImage = LoadImage(Path.Combine(folder, "bomb.png"));
             }
             catch (Exception)
             {
                 // If an asset is missing the game still works with the text scheme (F, B, numbers)
+                _tileImage = null;
+                _flagImage = null;
+                _bombImage = null;
+            }
+        } // End of LoadAssets method
+
+        /// <summary>
+        /// Copy an image file into memory so the file is not kept locked while the game runs
+        /// </summary>
+        /// <param name="path">Full path of the image file</param>
+        /// <returns>The image</returns>
+        private static Image LoadImage(string path)
+        {
+            using (Image image = Image.FromFile(path))
+            {
+                return new Bitmap(image);
+            }
+        } // End of LoadImage method
+
+        /// <summary>
+        /// Milestone 6: build one face image for each kind of cell in the theme's colors.
+        /// The Classic theme uses the tile.png image; the other themes draw their own tile.
+        /// </summary>
+        /// <param name="theme">The theme to build the faces for</param>
+        private void BuildFaces(ThemeBase theme)
+        {
+            // Declare and initialize
+            int faceSize = _buttons[0, 0].Width;
+            Image? oldTileFace = _tileFace;
+            Image? oldFlagFace = _flagFace;
+            Image? oldBombFace = _bombFace;
+            Image? oldBombHitFace = _bombHitFace;
+
+            if (_tileImage == null || _flagImage == null || _bombImage == null)
+            {
+                // No assets: UpdateButtonFaces falls back to the text scheme
                 _tileFace = null;
                 _flagFace = null;
                 _bombFace = null;
                 _bombHitFace = null;
             }
-        } // End of LoadAssets method
+            else
+            {
+                // A theme either uses the tile image or gets a tile drawn in its own color
+                using (Image tile = theme.UsesTileImage ? new Bitmap(_tileImage) : DrawTile(faceSize, theme.HiddenCellColor))
+                {
+                    _tileFace = BuildFace(faceSize, tile, null, theme.HiddenCellColor);
+                    _flagFace = BuildFace(faceSize, tile, _flagImage, theme.HiddenCellColor);
+                }
+                _bombFace = BuildFace(faceSize, null, _bombImage, theme.RevealedCellColor);
+                _bombHitFace = BuildFace(faceSize, null, _bombImage, theme.BombHitColor);
+            }
+            // The buttons now show the new faces, so the old ones can be released
+            oldTileFace?.Dispose();
+            oldFlagFace?.Dispose();
+            oldBombFace?.Dispose();
+            oldBombHitFace?.Dispose();
+        } // End of BuildFaces method
+
+        /// <summary>
+        /// Milestone 6: draw a raised tile in any color: a lighter top and left edge and a
+        /// darker bottom and right edge, like the classic tile image
+        /// </summary>
+        /// <param name="size">Width and height of the tile in pixels</param>
+        /// <param name="color">Main color of the tile</param>
+        /// <returns>The tile image</returns>
+        private static Image DrawTile(int size, Color color)
+        {
+            // Declare and initialize
+            Bitmap tile = new Bitmap(size, size);
+            int edge = Math.Max(2, size / 10);
+
+            using (Graphics graphics = Graphics.FromImage(tile))
+            using (SolidBrush light = new SolidBrush(ControlPaint.Light(color, 0.6F)))
+            using (SolidBrush dark = new SolidBrush(ControlPaint.Dark(color, 0.2F)))
+            using (SolidBrush face = new SolidBrush(color))
+            {
+                // Lighter top-left triangle, darker bottom-right triangle, then the flat face
+                graphics.FillPolygon(light, new[] { new Point(0, 0), new Point(size, 0), new Point(0, size) });
+                graphics.FillPolygon(dark, new[] { new Point(size, 0), new Point(size, size), new Point(0, size) });
+                graphics.FillRectangle(face, edge, edge, size - (2 * edge), size - (2 * edge));
+            }
+            return tile;
+        } // End of DrawTile method
 
         /// <summary>
         /// Draw a square face: a background color, an optional tile image, and an optional icon
@@ -213,31 +336,32 @@ namespace MinesweeperGUIApp
                     if (cell.IsVisited && cell.IsBomb)
                     {
                         // The bomb the player hit
-                        ShowFace(button, _bombHitFace, "B", Color.IndianRed, Color.Black);
+                        ShowFace(button, _bombHitFace, "B", _theme.BombHitColor, _theme.TextColor);
                     }
                     else if (revealAll && cell.IsBomb && !cell.IsFlagged)
                     {
                         // Game over: show the bombs that were still hidden
-                        ShowFace(button, _bombFace, "B", Color.Gainsboro, Color.Black);
+                        ShowFace(button, _bombFace, "B", _theme.RevealedCellColor, _theme.TextColor);
                     }
                     else if (cell.IsFlagged)
                     {
                         // A flag placed by the player (or by the Hint reward)
-                        ShowFace(button, _flagFace, "F", Color.Gray, Color.Red);
+                        ShowFace(button, _flagFace, "F", _theme.HiddenCellColor, Color.Red);
                     }
                     else if (!cell.IsVisited)
                     {
                         // Not visited yet: gray
-                        ShowFace(button, _tileFace, "", Color.Gray, Color.Black);
+                        ShowFace(button, _tileFace, "", _theme.HiddenCellColor, _theme.TextColor);
                     }
                     else
                     {
                         // A cleared cell: blank or the number of neighboring bombs
-                        button.BackColor = Color.Gainsboro;
+                        button.BackColor = _theme.RevealedCellColor;
                         if (cell.NumberOfBombNeighbors > 0)
                         {
                             button.Text = cell.NumberOfBombNeighbors.ToString();
-                            button.ForeColor = GetNumberColor(cell.NumberOfBombNeighbors);
+                            // Milestone 6: each theme picks its own number colors (polymorphism)
+                            button.ForeColor = _theme.GetNumberColor(cell.NumberOfBombNeighbors);
                         }
                     }
                 }
@@ -265,26 +389,6 @@ namespace MinesweeperGUIApp
                 button.Text = fallbackText;
             }
         } // End of ShowFace method
-
-        /// <summary>
-        /// Pick the classic Minesweeper color for a neighbor count
-        /// </summary>
-        /// <param name="number">Number of neighboring bombs (1 - 8)</param>
-        /// <returns>The text color for that number</returns>
-        private static Color GetNumberColor(int number)
-        {
-            return number switch
-            {
-                1 => Color.Blue,
-                2 => Color.Green,
-                3 => Color.Red,
-                4 => Color.Navy,
-                5 => Color.Maroon,
-                6 => Color.Teal,
-                7 => Color.Black,
-                _ => Color.DimGray
-            };
-        } // End of GetNumberColor method
 
         /// <summary>
         /// Mouse up event handler for every cell button: left click visits, right click flags
@@ -375,6 +479,8 @@ namespace MinesweeperGUIApp
             _isGameOver = true;
             tmrGame.Stop();
             btnUseHint.Enabled = false;
+            // Milestone 6: a finished game cannot be saved
+            tsmSaveGame.Enabled = false;
             TimeSpan elapsed = _board.EndTime - _board.StartTime;
             int score = _boardService.DetermineFinalScore(_board, _rewardsUsed);
 
@@ -456,9 +562,92 @@ namespace MinesweeperGUIApp
         /// <param name="e">Event arguments</param>
         private void TmrGameTickEH(object sender, EventArgs e)
         {
+            ShowElapsedTime();
+        } // End of TmrGameTickEH method
+
+        /// <summary>
+        /// Show how long the game has been played (a resumed game includes the saved time)
+        /// </summary>
+        private void ShowElapsedTime()
+        {
             TimeSpan elapsed = DateTime.Now - _board.StartTime;
             lblTime.Text = $"Time: {elapsed:mm\\:ss}";
-        } // End of TmrGameTickEH method
+        } // End of ShowElapsedTime method
+
+        /// <summary>
+        /// Milestone 6: paint the form, the menu, the labels, the buttons, and every cell
+        /// with a theme, and tick that theme in the Theme menu
+        /// </summary>
+        /// <param name="theme">The theme to use</param>
+        private void ApplyTheme(ThemeBase theme)
+        {
+            _theme = theme;
+            // The form, labels, menu, and buttons (the board paints its own cells below)
+            ThemePainter.Apply(this, theme, pnlBoard);
+            pnlBoard.BackColor = theme.GridLineColor;
+            foreach (Button button in _buttons)
+            {
+                button.FlatAppearance.BorderColor = theme.GridLineColor;
+            }
+            // Rebuild the faces in the new colors and redraw the board
+            BuildFaces(theme);
+            UpdateButtonFaces(_isGameOver);
+            // Tick the theme in use
+            foreach (ToolStripMenuItem item in tsmTheme.DropDownItems)
+            {
+                item.Checked = item.Text == theme.Name;
+            }
+        } // End of ApplyTheme method
+
+        /// <summary>
+        /// Milestone 6: click event handler shared by the three Theme menu items
+        /// </summary>
+        /// <param name="sender">tsmThemeClassic, tsmThemeDark, or tsmThemeWinterHoliday</param>
+        /// <param name="e">Event arguments</param>
+        private void TsmThemeClickEH(object sender, EventArgs e)
+        {
+            if (sender is ToolStripMenuItem item)
+            {
+                // The business logic layer turns the menu text into the right theme subclass
+                ApplyTheme(ThemeBase.FromName(item.Text));
+            }
+        } // End of TsmThemeClickEH method
+
+        /// <summary>
+        /// Milestone 6: click event handler for Game > Save Game. The business logic layer
+        /// copies the board into a snapshot and the DAO writes it as JSON to a text file.
+        /// </summary>
+        /// <param name="sender">tsmSaveGame</param>
+        /// <param name="e">Event arguments</param>
+        private void TsmSaveGameClickEH(object sender, EventArgs e)
+        {
+            // A won or lost game is over, so there is nothing to resume
+            if (!_gameSaveService.CanSave(_board))
+            {
+                lblMessage.Text = "This game is over, so it cannot be saved.";
+                return;
+            }
+            using (SaveFileDialog saveFileDialog = new SaveFileDialog())
+            {
+                saveFileDialog.Title = "Save the game";
+                saveFileDialog.Filter = SaveFileFilter;
+                saveFileDialog.FileName = "MinesweeperSave.json";
+                if (saveFileDialog.ShowDialog(this) != DialogResult.OK)
+                {
+                    return;
+                }
+                if (_gameSaveService.SaveGame(_board, _rewardsUsed, _theme.Name, saveFileDialog.FileName))
+                {
+                    lblMessage.Text = $"Game saved to {Path.GetFileName(saveFileDialog.FileName)}. Resume it from the start form.";
+                }
+                else
+                {
+                    lblMessage.Text = "The game could not be saved to that file.";
+                    MessageBox.Show("The game could not be saved. Try a different folder.",
+                        "Save Game", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+            }
+        } // End of TsmSaveGameClickEH method
 
         /// <summary>
         /// Click event handler for btnNewGame: close this form and return to the start form
