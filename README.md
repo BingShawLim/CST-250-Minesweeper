@@ -1,11 +1,17 @@
-# CST-250 Minesweeper - Milestone 5 (Bing Shaw Lim)
+# CST-250 Minesweeper - Milestone 6 (Bing Shaw Lim)
 
 | Project | Purpose |
 |---|---|
-| MinesweeperClassLibrary | Models (CellModel, BoardModel, GameState, MoveResult, GameStatModel), Services/BusinessLogicLayer (IBoardService, BoardService, DifficultyBase + Easy/Medium/Hard, IGameStatService, GameStatService, GameStatSorter + SortByName/SortByScore/SortByDate), and Services/DataAccessLayer (IGameStatDAO, GameStatTextFileDAO) |
-| MinesweeperClassLibrary.Tests | xUnit tests for the business logic and data access layers (62 test cases) |
-| MinesweeperGUIApp | Windows Forms game: FrmStart picks the size and difficulty, FrmGame is the clickable board, FrmWinnerName (Form3) and FrmGameStats (Form4) handle the high scores |
+| MinesweeperClassLibrary | Models (CellModel, BoardModel, GameState, MoveResult, GameStatModel, SavedGameModel, SavedCellModel, StatsSummaryModel), Services/BusinessLogicLayer (IBoardService, BoardService, DifficultyBase + Easy/Medium/Hard, IGameStatService, GameStatService, GameStatSorter + SortByName/SortByScore/SortByDate, IGameSaveService, GameSaveService, IStatsSummaryService, StatsSummaryService, Themes/ThemeBase + Classic/Dark/WinterHoliday), and Services/DataAccessLayer (IGameStatDAO, GameStatTextFileDAO, IGameSaveDAO, GameSaveJsonFileDAO) |
+| MinesweeperClassLibrary.Tests | xUnit tests for the business logic and data access layers (93 test cases) |
+| MinesweeperGUIApp | Windows Forms game: FrmStart picks the size and difficulty, FrmGame is the clickable board, FrmWinnerName (Form3) and FrmGameStats (Form4) handle the high scores; ThemePainter paints any form with a theme |
 | MinesweeperConsoleApp | Playable console game: choose a size and difficulty, then Visit, Flag/Unflag, or Use Reward each turn until you win or hit a bomb |
+
+**Milestone 6 features:** four of the guide's enhancements (two are required).
+- **Save and Resume Game:** Game > Save Game (Ctrl+S) on `FrmGame` saves the game in progress. `GameSaveService` copies the board into a `SavedGameModel` (the 2-D cell array becomes a flat list of `SavedCellModel`, plus the hints used, the time played, and the theme), and `GameSaveJsonFileDAO` serializes it to a JSON string with `System.Text.Json` and writes it to a text file. Resume Game on `FrmStart` loads the file, checks it, rebuilds the board with `RestoreBoard`, and the clock continues from the saved time. Finished, broken, or non-game files are rejected.
+- **Custom Themes and Skins:** `ThemeBase` (abstract) with `ClassicTheme`, `DarkTheme`, and `WinterHolidayTheme`. Each theme supplies the form background, text and button colors, hidden and cleared cell colors, the grid lines, and its own number colors (`GetNumberColor` is overridden). Classic uses the tile image; the other themes draw a raised tile in their color. Pick a theme on the start form or switch it during a game from the Theme menu.
+- **Enhanced Stat Screen:** under the grid on Form4, `StatsSummaryService` shows games played, average points, average time per game, best and lowest score, fastest win, and total time played (LINQ Count, Average, Max, Min, Sum).
+- **Graphing:** Form4 draws a ScottPlot bar chart of the score earned in each game, in the grid's sort order, with a dashed line at the average score. Add the `ScottPlot.WinForms` NuGet package (Visual Studio restores it automatically).
 
 **Milestone 5 features:** game statistics and high scores for winning games.
 - `GameStatModel` (the guide's GameStat class): Id, Name, Score, GameTime, and Date.
