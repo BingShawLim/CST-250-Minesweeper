@@ -1,9 +1,10 @@
 /*
  * Bing Shaw Lim
  * CST-250
- * 11/18/2026
- * Minesweeper GUI - Milestone 5 (Form4)
- * Resources: CST-250 Project Milestone Guide (Grand Canyon University, 2025)
+ * 11/18/2026 (updated 11/27/2026 for Milestone 6)
+ * Minesweeper GUI - Milestones 5 and 6 (Form4)
+ * Resources: CST-250 Project Milestone Guide (Grand Canyon University, 2025);
+ *            ScottPlot 5 cookbook (ScottPlot, n.d.)
  */
 
 using MinesweeperClassLibrary.Models;
@@ -15,6 +16,8 @@ namespace MinesweeperGUIApp
     /// Form4: shows the winners' scores in a data grid view with File and Sort menus.
     /// After a win it receives the winner's name and score from the game form and adds
     /// them to the list through the business logic layer.
+    /// Milestone 6: under the grid it shows more analysis of the games (Enhanced Stat Screen)
+    /// and a bar chart of the score earned in each game (Graphing).
     /// </summary>
     public partial class FrmGameStats : Form
     {
@@ -24,6 +27,8 @@ namespace MinesweeperGUIApp
         // Class level variables
         private readonly IGameStatService _statService;
         private readonly BindingSource _statsBindingSource;
+        // Milestone 6: the analysis and chart data come from the business logic layer
+        private readonly IStatsSummaryService _summaryService;
 
         // The new winner passed in from the game form (empty name = just viewing the list)
         private readonly string _winnerName;
@@ -51,6 +56,7 @@ namespace MinesweeperGUIApp
         {
             InitializeComponent();
             _statService = statService;
+            _summaryService = new StatsSummaryService();
             _statsBindingSource = new BindingSource();
             dgvStats.DataSource = _statsBindingSource;
             _winnerName = winnerName;
@@ -189,6 +195,11 @@ namespace MinesweeperGUIApp
                 dgvStats.Columns["Date"]!.FillWeight = 150;
             }
 
+            // Milestone 6: the statistics and the chart always show the same list as the grid
+            StatsSummaryModel summary = _summaryService.Summarize(stats);
+            UpdateSummary(summary);
+            UpdateChart(stats, summary);
+
             // Highlight the game that was just won; otherwise select nothing
             dgvStats.ClearSelection();
             for (int i = 0; i < stats.Count; i++)
@@ -199,5 +210,60 @@ namespace MinesweeperGUIApp
                 }
             }
         } // End of RefreshGrid method
+
+        /// <summary>
+        /// Milestone 6 (Enhanced Stat Screen): show the analysis under the grid
+        /// </summary>
+        /// <param name="summary">Numbers worked out by StatsSummaryService</param>
+        private void UpdateSummary(StatsSummaryModel summary)
+        {
+            lblGamesPlayed.Text = $"Games played: {summary.GamesPlayed}";
+            lblAverageScore.Text = $"Average points: {summary.AverageScore:N1}";
+            lblAverageTime.Text = $"Average time per game: {summary.AverageTime:mm\\:ss}";
+            lblBestScore.Text = $"Best / lowest score: {summary.BestScore} / {summary.LowestScore}";
+            lblFastestTime.Text = $"Fastest win: {summary.FastestTime:mm\\:ss}";
+            lblTotalTime.Text = $"Total time played: {summary.TotalTimePlayed:hh\\:mm\\:ss}";
+        } // End of UpdateSummary method
+
+        /// <summary>
+        /// Milestone 6 (Graphing): draw a bar chart with the score earned in each game, in the
+        /// same order as the grid, and a dashed line at the average score
+        /// </summary>
+        /// <param name="stats">The games in the order shown in the grid</param>
+        /// <param name="summary">Used for the average line</param>
+        private void UpdateChart(IReadOnlyList<GameStatModel> stats, StatsSummaryModel summary)
+        {
+            // Declare and initialize: the chart data comes from the business logic layer
+            double[] scores = _summaryService.GetScores(stats);
+            string[] labels = _summaryService.GetGameLabels(stats);
+            double[] positions = Enumerable.Range(0, scores.Length).Select(index => (double)index).ToArray();
+
+            fpScores.Plot.Clear();
+            if (scores.Length == 0)
+            {
+                fpScores.Plot.Title("Score per game (no games yet)");
+                fpScores.Refresh();
+                return;
+            }
+            // One bar per game, labeled with the player's name and the game id
+            fpScores.Plot.Add.Bars(positions, scores);
+            fpScores.Plot.Axes.Bottom.SetTicks(positions, labels);
+            // Turn the labels when there are many games so they do not overlap
+            if (scores.Length > 6)
+            {
+                fpScores.Plot.Axes.Bottom.TickLabelStyle.Rotation = 45;
+                fpScores.Plot.Axes.Bottom.TickLabelStyle.Alignment = ScottPlot.Alignment.MiddleLeft;
+            }
+            // Dashed line at the average score
+            var averageLine = fpScores.Plot.Add.HorizontalLine(summary.AverageScore);
+            averageLine.LinePattern = ScottPlot.LinePattern.Dashed;
+            averageLine.LegendText = $"Average ({summary.AverageScore:N1})";
+            fpScores.Plot.ShowLegend(ScottPlot.Alignment.UpperRight);
+            fpScores.Plot.Title("Score per game");
+            fpScores.Plot.YLabel("Score");
+            // Bars start at zero, with a little room above the tallest bar
+            fpScores.Plot.Axes.Margins(bottom: 0);
+            fpScores.Refresh();
+        } // End of UpdateChart method
     }
 }

@@ -40,7 +40,16 @@ namespace MinesweeperGUIApp
             lblTitle = new Label();
             dgvStats = new DataGridView();
             btnOk = new Button();
+            grpSummary = new GroupBox();
+            lblGamesPlayed = new Label();
+            lblAverageScore = new Label();
+            lblAverageTime = new Label();
+            lblBestScore = new Label();
+            lblFastestTime = new Label();
+            lblTotalTime = new Label();
+            fpScores = new ScottPlot.WinForms.FormsPlot();
             mnsMain.SuspendLayout();
+            grpSummary.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)dgvStats).BeginInit();
             SuspendLayout();
             //
@@ -50,7 +59,7 @@ namespace MinesweeperGUIApp
             mnsMain.Items.AddRange(new ToolStripItem[] { tsmFile, tsmSort });
             mnsMain.Location = new Point(0, 0);
             mnsMain.Name = "mnsMain";
-            mnsMain.Size = new Size(700, 28);
+            mnsMain.Size = new Size(760, 28);
             mnsMain.TabIndex = 0;
             //
             // tsmFile
@@ -123,7 +132,7 @@ namespace MinesweeperGUIApp
             //
             dgvStats.AllowUserToAddRows = false;
             dgvStats.AllowUserToDeleteRows = false;
-            dgvStats.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            dgvStats.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             dgvStats.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             dgvStats.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
             dgvStats.Location = new Point(12, 66);
@@ -132,13 +141,13 @@ namespace MinesweeperGUIApp
             dgvStats.RowHeadersVisible = false;
             dgvStats.RowHeadersWidth = 51;
             dgvStats.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-            dgvStats.Size = new Size(676, 280);
+            dgvStats.Size = new Size(736, 220);
             dgvStats.TabIndex = 1;
             // 
             // btnOk
             // 
             btnOk.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
-            btnOk.Location = new Point(594, 356);
+            btnOk.Location = new Point(654, 714);
             btnOk.Name = "btnOk";
             btnOk.Size = new Size(94, 32);
             btnOk.TabIndex = 3;
@@ -146,13 +155,100 @@ namespace MinesweeperGUIApp
             btnOk.UseVisualStyleBackColor = true;
             btnOk.Click += BtnOkClickEH;
             // 
+            // grpSummary
+            // 
+            grpSummary.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            grpSummary.Controls.Add(lblGamesPlayed);
+            grpSummary.Controls.Add(lblAverageScore);
+            grpSummary.Controls.Add(lblAverageTime);
+            grpSummary.Controls.Add(lblBestScore);
+            grpSummary.Controls.Add(lblFastestTime);
+            grpSummary.Controls.Add(lblTotalTime);
+            grpSummary.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            grpSummary.Location = new Point(12, 294);
+            grpSummary.Name = "grpSummary";
+            grpSummary.Size = new Size(736, 86);
+            grpSummary.TabIndex = 4;
+            grpSummary.TabStop = false;
+            grpSummary.Text = "Statistics";
+            // 
+            // lblGamesPlayed
+            // 
+            lblGamesPlayed.AutoSize = true;
+            lblGamesPlayed.Font = new Font("Segoe UI", 10F);
+            lblGamesPlayed.Location = new Point(14, 26);
+            lblGamesPlayed.Name = "lblGamesPlayed";
+            lblGamesPlayed.Size = new Size(117, 23);
+            lblGamesPlayed.TabIndex = 0;
+            lblGamesPlayed.Text = "Games played: 0";
+            // 
+            // lblAverageScore
+            // 
+            lblAverageScore.AutoSize = true;
+            lblAverageScore.Font = new Font("Segoe UI", 10F);
+            lblAverageScore.Location = new Point(254, 26);
+            lblAverageScore.Name = "lblAverageScore";
+            lblAverageScore.Size = new Size(150, 23);
+            lblAverageScore.TabIndex = 1;
+            lblAverageScore.Text = "Average points: 0";
+            // 
+            // lblAverageTime
+            // 
+            lblAverageTime.AutoSize = true;
+            lblAverageTime.Font = new Font("Segoe UI", 10F);
+            lblAverageTime.Location = new Point(494, 26);
+            lblAverageTime.Name = "lblAverageTime";
+            lblAverageTime.Size = new Size(185, 23);
+            lblAverageTime.TabIndex = 2;
+            lblAverageTime.Text = "Average time: 00:00";
+            // 
+            // lblBestScore
+            // 
+            lblBestScore.AutoSize = true;
+            lblBestScore.Font = new Font("Segoe UI", 10F);
+            lblBestScore.Location = new Point(14, 54);
+            lblBestScore.Name = "lblBestScore";
+            lblBestScore.Size = new Size(180, 23);
+            lblBestScore.TabIndex = 3;
+            lblBestScore.Text = "Best / lowest score: 0 / 0";
+            // 
+            // lblFastestTime
+            // 
+            lblFastestTime.AutoSize = true;
+            lblFastestTime.Font = new Font("Segoe UI", 10F);
+            lblFastestTime.Location = new Point(254, 54);
+            lblFastestTime.Name = "lblFastestTime";
+            lblFastestTime.Size = new Size(160, 23);
+            lblFastestTime.TabIndex = 4;
+            lblFastestTime.Text = "Fastest win: 00:00";
+            // 
+            // lblTotalTime
+            // 
+            lblTotalTime.AutoSize = true;
+            lblTotalTime.Font = new Font("Segoe UI", 10F);
+            lblTotalTime.Location = new Point(494, 54);
+            lblTotalTime.Name = "lblTotalTime";
+            lblTotalTime.Size = new Size(180, 23);
+            lblTotalTime.TabIndex = 5;
+            lblTotalTime.Text = "Total time played: 00:00";
+            // 
+            // fpScores
+            // 
+            fpScores.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            fpScores.Location = new Point(12, 388);
+            fpScores.Name = "fpScores";
+            fpScores.Size = new Size(736, 316);
+            fpScores.TabIndex = 5;
+            // 
             // FrmGameStats
             // 
             AcceptButton = btnOk;
             AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(700, 400);
-            MinimumSize = new Size(500, 330);
+            ClientSize = new Size(760, 760);
+            MinimumSize = new Size(700, 700);
+            Controls.Add(fpScores);
+            Controls.Add(grpSummary);
             Controls.Add(btnOk);
             Controls.Add(dgvStats);
             Controls.Add(lblTitle);
@@ -164,6 +260,8 @@ namespace MinesweeperGUIApp
             Load += FrmGameStatsLoadEH;
             mnsMain.ResumeLayout(false);
             mnsMain.PerformLayout();
+            grpSummary.ResumeLayout(false);
+            grpSummary.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)dgvStats).EndInit();
             ResumeLayout(false);
             PerformLayout();
@@ -183,5 +281,13 @@ namespace MinesweeperGUIApp
         private Label lblTitle;
         private DataGridView dgvStats;
         private Button btnOk;
+        private GroupBox grpSummary;
+        private Label lblGamesPlayed;
+        private Label lblAverageScore;
+        private Label lblAverageTime;
+        private Label lblBestScore;
+        private Label lblFastestTime;
+        private Label lblTotalTime;
+        private ScottPlot.WinForms.FormsPlot fpScores;
     }
 }
